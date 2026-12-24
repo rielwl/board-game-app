@@ -177,14 +177,14 @@ describe('joinEventAction', () => {
     expect(requireUser).toHaveBeenCalledWith('/invite/tok');
   });
 
-  it('rate limits redemption per user and source address together', async () => {
+  it('rate limits redemption per user, whatever address they come from', async () => {
     redeemInvite.mockResolvedValue({ ok: true, eventId: 'e1', alreadyMember: false });
 
     await joinEventAction(idleState, form({ token: 'tok' }));
 
     expect(consumeRateLimit).toHaveBeenCalledWith({
       bucket: 'invite-redeem',
-      key: 'u1:203.0.113.7',
+      key: 'u1',
       limit: 20,
       windowSeconds: 300,
     });

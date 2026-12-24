@@ -12,8 +12,10 @@ import { createPrismaMock } from './helpers/prisma-mock';
  */
 
 const prisma = createPrismaMock();
+const env = { CLIENT_IP_HEADER: '' };
 
 vi.mock('@/lib/prisma', () => ({ prisma }));
+vi.mock('@/lib/env', () => ({ getEnv: () => env }));
 
 const { clientIpFrom, consumeRateLimit } = await import('@/lib/rate-limit');
 
@@ -182,33 +184,34 @@ describe('consumeRateLimit', () => {
 });
 
 describe('clientIpFrom', () => {
-  it('takes the first entry of x-forwarded-for, which is the original client', () => {
-    const headers = new Headers({ 'x-forwarded-for': '203.0.113.7, 70.41.3.18, 150.172.238.178' });
-
-    expect(clientIpFrom(headers)).toBe('203.0.113.7');
-  });
-
-  it('trims whitespace around the address', () => {
-    expect(clientIpFrom(new Headers({ 'x-forwarded-for': '  203.0.113.7  ' }))).toBe('203.0.113.7');
-  });
-
-  it('falls back to x-real-ip', () => {
-    expect(clientIpFrom(new Headers({ 'x-real-ip': '203.0.113.9' }))).toBe('203.0.113.9');
-  });
-
-  it('prefers x-forwarded-for over x-real-ip', () => {
+  it('ignores every address header until one is configured, because visitors can forge them', () => {
+    env.CLIENT_IP_HEADER = '';
     const headers = new Headers({ 'x-forwarded-for': '203.0.113.7', 'x-real-ip': '203.0.113.9' });
 
-    expect(clientIpFrom(headers)).toBe('203.0.113.7');
+    expect(clientIpFrom(headers)).toBe('unknown');
   });
 
-  it('falls through to x-real-ip when x-forwarded-for is empty', () => {
-    const headers = new Headers({ 'x-forwarded-for': '  ', 'x-real-ip': '203.0.113.9' });
+  it('reads only the configured header', () => {
+    env.CLIENT_IP_HEADER = 'x-real-ip';
+    const headers = new Headers({ 'x-forwarded-for': '1.2.3.4', 'x-real-ip': ' 203.0.113.9 ' });
 
     expect(clientIpFrom(headers)).toBe('203.0.113.9');
   });
 
-  it('returns a stable placeholder when there is nothing to go on', () => {
+  it('gives the same answer however many addresses a visitor puts in front', () => {
+    env.CLIENT_IP_HEADER = 'x-forwarded-for';
+    const seenWith = (forged: string) =>
+      clientIpFrom(new Headers({ 'x-forwarded-for': `${forged}203.0.113.7` }));
+
+    expect(seenWith('')).toBe('203.0.113.7');
+    expect(seenWith('9.9.9.9, ')).toBe('203.0.113.7');
+    expect(seenWith('8.8.8.8, 1.1.1.1, ')).toBe('203.0.113.7');
+  });
+
+  it('falls back to one shared key when the configured header is missing or empty', () => {
+    env.CLIENT_IP_HEADER = 'x-real-ip';
+
     expect(clientIpFrom(new Headers())).toBe('unknown');
+    expect(clientIpFrom(new Headers({ 'x-real-ip': ' ' }))).toBe('unknown');
   });
 });

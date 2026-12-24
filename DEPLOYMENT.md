@@ -37,6 +37,7 @@ On the **app** service, under Variables:
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
 | `INVITE_ENCRYPTION_KEY` | `openssl rand -base64 32` (a *different* value) |
 | `BETTER_AUTH_URL` | your public origin, e.g. `https://board-game-app-production.up.railway.app` |
+| `CLIENT_IP_HEADER` | `x-real-ip` |
 | `BGG_USER_AGENT` | `MeepleNight/0.1 (+https://your-domain; you@example.com)` |
 
 Optional: `BGG_ENABLED=false` to run against the bundled offline catalog,
@@ -89,10 +90,10 @@ drives cookie behaviour and invite links.
 sessions require TLS in production. Railway domains are HTTPS, so this is automatic — but it
 means you cannot test a production build over plain HTTP on a custom setup.
 
-**Rate limiting reads `X-Forwarded-For`.** Behind Railway's proxy that header is present and the
-per-IP limits work. Note this header is currently trusted unconditionally, which is
-[issue #3](https://github.com/rielwl/board-game-app/issues/3) — worth fixing before this is
-public, since a forged header lets a caller sidestep the sign-in limiter.
+**Set `CLIENT_IP_HEADER` to `x-real-ip`.** Railway puts the visitor's real address in that
+header, and the sign-up and sign-in limits are counted per address. Without it the app trusts no
+address at all, so everyone shares one limit: 30 sign-in attempts every 15 minutes and 20 new
+accounts an hour, for the whole site.
 
 ---
 

@@ -179,23 +179,30 @@ export async function setRsvpAction(
       return failure('This event is closed, so RSVPs can no longer change.');
     }
 
-    // Capacity is only checked when moving *to* Yes, and the caller's own
-    // existing Yes does not count against it.
-    if (rsvp === 'YES' && event.maxAttendees != null) {
-      const yesCount = await prisma.eventMember.count({
-        where: { eventId, rsvp: 'YES', NOT: { userId: user.id } },
-      });
-      if (yesCount >= event.maxAttendees) {
-        return failure(
-          `This night is full (${event.maxAttendees} attending). You can still answer Maybe.`,
-        );
+    const saved = await prisma.$transaction(async (tx) => {
+      // Capacity is only checked when moving *to* Yes, and the caller's own
+      // existing Yes does not count against it.
+      if (rsvp === 'YES' && event.maxAttendees != null) {
+        // Hold the event row, so two people taking the last place are counted
+        // one after the other instead of both finding it free.
+        await tx.$queryRaw`SELECT 1 FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
+        const yesCount = await tx.eventMember.count({
+          where: { eventId, rsvp: 'YES', NOT: { userId: user.id } },
+        });
+        if (yesCount >= event.maxAttendees) return false;
       }
-    }
 
-    await prisma.eventMember.update({
-      where: { eventId_userId: { eventId, userId: user.id } },
-      data: { rsvp, rsvpNote, respondedAt: new Date() },
+      await tx.eventMember.update({
+        where: { eventId_userId: { eventId, userId: user.id } },
+        data: { rsvp, rsvpNote, respondedAt: new Date() },
+      });
+      return true;
     });
+    if (!saved) {
+      return failure(
+        `This night is full (${event.maxAttendees} attending). You can still answer Maybe.`,
+      );
+    }
 
     revalidatePath(`/events/${eventId}`);
     revalidatePath(`/events/${eventId}/recommendations`);

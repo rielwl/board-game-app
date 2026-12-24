@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { cloneElement, type AriaAttributes, type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
 
 /**
@@ -220,6 +220,13 @@ export function Badge({
 // Forms
 // ---------------------------------------------------------------------------
 
+/**
+ * A labelled form control with its hint and error.
+ *
+ * It wraps exactly one control and connects the hint and error to it, so a
+ * screen reader reads them out with the field. Doing that here rather than at
+ * each use means a new field cannot be left unconnected.
+ */
 export function Field({
   label,
   htmlFor,
@@ -232,11 +239,15 @@ export function Field({
   htmlFor: string;
   hint?: ReactNode;
   error?: string[] | undefined;
-  children: ReactNode;
+  children: ReactElement<AriaAttributes>;
   className?: string;
 }) {
   const hintId = hint ? `${htmlFor}-hint` : undefined;
   const errorId = error?.length ? `${htmlFor}-error` : undefined;
+  const control = cloneElement(children, {
+    'aria-describedby': [hintId, errorId].filter(Boolean).join(' ') || undefined,
+    'aria-invalid': errorId ? true : undefined,
+  });
 
   return (
     <div className={cx('flex flex-col gap-1.5', className)}>
@@ -248,7 +259,7 @@ export function Field({
           {hint}
         </p>
       ) : null}
-      {children}
+      {control}
       {error?.length ? (
         <p id={errorId} className="text-xs font-semibold text-[var(--color-coral-700)]">
           <span aria-hidden="true">✕ </span>
@@ -261,9 +272,3 @@ export function Field({
 
 export const inputStyles =
   'w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-paper-raised)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-soft)]/70';
-
-/** Describes the ids a Field generates, for aria-describedby wiring. */
-export function describedBy(id: string, hasHint: boolean, hasError: boolean): string | undefined {
-  const parts = [hasHint ? `${id}-hint` : null, hasError ? `${id}-error` : null].filter(Boolean);
-  return parts.length > 0 ? parts.join(' ') : undefined;
-}

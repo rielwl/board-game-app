@@ -8,7 +8,7 @@ import { createEventAction, updateEventAction } from '@/server/actions/events';
 import { idleState } from '@/server/actions/state';
 
 import { FormFeedback, SubmitButton } from './form';
-import { ButtonLink, Field, describedBy, inputStyles } from './ui';
+import { ButtonLink, Field, inputStyles } from './ui';
 
 /** The browser's timezone cannot change mid-session, so there is nothing to subscribe to. */
 const NEVER_CHANGES = () => () => {};
@@ -90,7 +90,6 @@ export function EventForm({
           defaultValue={values.title}
           placeholder="Thursday board games"
           className={inputStyles}
-          aria-describedby={describedBy('title', false, Boolean(state.fieldErrors.title))}
         />
       </Field>
 
@@ -107,11 +106,6 @@ export function EventForm({
           maxLength={2000}
           defaultValue={values.description}
           className={inputStyles}
-          aria-describedby={describedBy(
-            'description',
-            true,
-            Boolean(state.fieldErrors.description),
-          )}
         />
       </Field>
 
@@ -130,11 +124,6 @@ export function EventForm({
             value={startsAtLocal}
             onChange={(event) => setStartChoice(event.target.value)}
             className={inputStyles}
-            aria-describedby={describedBy(
-              'startsAtLocal',
-              true,
-              Boolean(state.fieldErrors.startsAtLocal),
-            )}
           />
         </Field>
 
@@ -151,7 +140,6 @@ export function EventForm({
             value={timezone}
             onChange={(event) => setTimezoneChoice(event.target.value)}
             className={inputStyles}
-            aria-describedby={describedBy('timezone', true, Boolean(state.fieldErrors.timezone))}
           >
             {zoneOptions.map((zone) => (
               <option key={zone} value={zone}>
@@ -177,7 +165,6 @@ export function EventForm({
           defaultValue={values.location}
           placeholder="42 Kite Street, back room"
           className={inputStyles}
-          aria-describedby={describedBy('location', true, Boolean(state.fieldErrors.location))}
         />
       </Field>
 
@@ -194,11 +181,6 @@ export function EventForm({
           maxLength={2000}
           defaultValue={values.attendeeNotes}
           className={inputStyles}
-          aria-describedby={describedBy(
-            'attendeeNotes',
-            true,
-            Boolean(state.fieldErrors.attendeeNotes),
-          )}
         />
       </Field>
 
@@ -217,11 +199,6 @@ export function EventForm({
           inputMode="numeric"
           defaultValue={values.maxAttendees}
           className={inputStyles}
-          aria-describedby={describedBy(
-            'maxAttendees',
-            true,
-            Boolean(state.fieldErrors.maxAttendees),
-          )}
         />
       </Field>
 

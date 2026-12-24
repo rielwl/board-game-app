@@ -14,12 +14,12 @@ const inviteFindUnique = vi.fn();
 const inviteCreate = vi.fn();
 const memberFindUnique = vi.fn();
 const memberCreate = vi.fn();
-const inviteUpdate = vi.fn();
+const inviteUpdateMany = vi.fn();
 const transaction = vi.fn();
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    invite: { findUnique: inviteFindUnique, create: inviteCreate, update: inviteUpdate },
+    invite: { findUnique: inviteFindUnique, create: inviteCreate },
     eventMember: { findUnique: memberFindUnique, create: memberCreate },
     $transaction: (fn: (tx: unknown) => Promise<unknown>) => transaction(fn),
   },
@@ -30,9 +30,10 @@ const { hashToken, decryptSecret } = await import('@/lib/crypto');
 
 beforeEach(() => {
   vi.resetAllMocks();
+  inviteUpdateMany.mockResolvedValue({ count: 1 });
   transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
     fn({
-      invite: { findUnique: inviteFindUnique, update: inviteUpdate },
+      invite: { findUnique: inviteFindUnique, updateMany: inviteUpdateMany },
       eventMember: { create: memberCreate },
     }),
   );
@@ -187,7 +188,7 @@ describe('redeemInvite', () => {
         data: expect.objectContaining({ role: 'ATTENDEE', rsvp: 'AWAITING' }),
       }),
     );
-    expect(inviteUpdate).toHaveBeenCalledWith(
+    expect(inviteUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { useCount: { increment: 1 } } }),
     );
   });
@@ -200,7 +201,7 @@ describe('redeemInvite', () => {
 
     expect(result).toMatchObject({ ok: true, alreadyMember: true });
     expect(memberCreate).not.toHaveBeenCalled();
-    expect(inviteUpdate).not.toHaveBeenCalled();
+    expect(inviteUpdateMany).not.toHaveBeenCalled();
   });
 
   it('does not create a membership for a revoked invite', async () => {
@@ -211,17 +212,19 @@ describe('redeemInvite', () => {
     expect(memberCreate).not.toHaveBeenCalled();
   });
 
-  it('re-checks the use count inside the transaction against a race', async () => {
-    // Resolving the token and validating it both see room; by the time the
-    // transaction reads the row, a concurrent redemption has taken the last slot.
-    inviteFindUnique
-      .mockResolvedValueOnce(activeInvite({ maxUses: 1, useCount: 0 }))
-      .mockResolvedValueOnce(activeInvite({ maxUses: 1, useCount: 0 }))
-      .mockResolvedValueOnce({ maxUses: 1, useCount: 1, revokedAt: null });
+  it('lets only one person have the last use, even when two redeem it at once', async () => {
+    // Every read still shows a free slot. The conditional update is what finds
+    // that somebody else has taken it.
+    inviteFindUnique.mockResolvedValue(activeInvite({ maxUses: 1, useCount: 0 }));
     memberFindUnique.mockResolvedValue(null);
+    inviteUpdateMany.mockResolvedValue({ count: 0 });
 
     const result = await redeemInvite('t', 'u2');
 
+    expect(inviteUpdateMany).toHaveBeenCalledWith({
+      where: { id: 'inv1', revokedAt: null, useCount: { lt: 1 } },
+      data: { useCount: { increment: 1 } },
+    });
     expect(result).toMatchObject({ ok: false });
     expect((result as { message: string }).message).toContain('usage limit');
     expect(memberCreate).not.toHaveBeenCalled();

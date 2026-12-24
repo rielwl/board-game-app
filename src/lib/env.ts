@@ -26,6 +26,17 @@ const envSchema = z.object({
     .string()
     .min(1, 'INVITE_ENCRYPTION_KEY is required (32 bytes, base64)'),
 
+  /**
+   * The request header in which the hosting platform puts the visitor's real
+   * address. Blank means "trust none", because any other header can be forged.
+   */
+  CLIENT_IP_HEADER: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]*$/, 'CLIENT_IP_HEADER must be a header name, such as x-real-ip')
+    .default(''),
+
   BGG_ENABLED: booleanish.default(true),
   BGG_BASE_URL: z.url().default('https://boardgamegeek.com/xmlapi2'),
   BGG_API_TOKEN: z.string().optional(),

@@ -45,6 +45,7 @@ type ModelName = {
 
 export type PrismaMock = { [K in ModelName]: MockDelegate } & {
   $transaction: Mock;
+  $queryRaw: Mock;
   /** Clears call history and implementations on every delegate created so far. */
   reset(): void;
 };
@@ -73,17 +74,22 @@ export function createPrismaMock(): PrismaMock {
     return Promise.all(arg as Promise<unknown>[]);
   });
 
+  // Raw queries here only take row locks, so an empty result is a fair default.
+  const queryRaw = vi.fn(async () => []);
+
   const reset = () => {
     for (const delegate of delegates.values()) {
       for (const method of DELEGATE_METHODS) delegate[method].mockReset();
     }
     delegates.clear();
     transaction.mockClear();
+    queryRaw.mockClear();
   };
 
   const proxy = new Proxy({} as PrismaMock, {
     get(_target, property: string | symbol) {
       if (property === '$transaction') return transaction;
+      if (property === '$queryRaw') return queryRaw;
       if (property === 'reset') return reset;
       if (typeof property !== 'string') return undefined;
       // `await prisma` and similar promise sniffing must not create a delegate.

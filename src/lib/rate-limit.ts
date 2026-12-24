@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { getEnv } from './env';
 import { prisma } from './prisma';
 
 export type RateLimitResult = {
@@ -60,12 +61,18 @@ export async function consumeRateLimit(options: {
   };
 }
 
-/** Best-effort client identifier from proxy headers. */
+/**
+ * The visitor's address, for per-address limits.
+ *
+ * Read only from the header named by `CLIENT_IP_HEADER`, which the host sets
+ * and visitors cannot. Without one, everybody shares a single allowance: stricter
+ * than ideal, but a limit that a made-up header switches off is no limit at all.
+ */
 export function clientIpFrom(headers: Headers): string {
-  const forwarded = headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  return headers.get('x-real-ip')?.trim() || 'unknown';
+  const headerName = getEnv().CLIENT_IP_HEADER;
+  if (!headerName) return 'unknown';
+
+  // Proxies add to the end of a list, so the last entry is the one our own
+  // proxy wrote. Anything before it came from the visitor.
+  return headers.get(headerName)?.split(',').at(-1)?.trim() || 'unknown';
 }

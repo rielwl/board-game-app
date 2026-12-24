@@ -6,7 +6,7 @@ import { savePreferencesAction } from '@/server/actions/event-games';
 import { idleState } from '@/server/actions/state';
 
 import { FormFeedback, SubmitButton } from './form';
-import { Field, cx, describedBy, inputStyles } from './ui';
+import { Field, cx, inputStyles } from './ui';
 
 const NOVELTY = [
   { value: 'EITHER', label: 'Either is fine', glyph: '↔' },
@@ -54,11 +54,6 @@ export function PreferencesForm({
               inputMode="decimal"
               defaultValue={values.minComplexity}
               className={inputStyles}
-              aria-describedby={describedBy(
-                'minComplexity',
-                true,
-                Boolean(state.fieldErrors.minComplexity),
-              )}
             />
           </Field>
 
@@ -78,11 +73,6 @@ export function PreferencesForm({
               inputMode="decimal"
               defaultValue={values.maxComplexity}
               className={inputStyles}
-              aria-describedby={describedBy(
-                'maxComplexity',
-                true,
-                Boolean(state.fieldErrors.maxComplexity),
-              )}
             />
           </Field>
         </div>
@@ -102,11 +92,6 @@ export function PreferencesForm({
             inputMode="numeric"
             defaultValue={values.maxPlayTime}
             className={inputStyles}
-            aria-describedby={describedBy(
-              'maxPlayTime',
-              true,
-              Boolean(state.fieldErrors.maxPlayTime),
-            )}
           />
         </Field>
 

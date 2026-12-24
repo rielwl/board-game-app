@@ -316,6 +316,18 @@ describe('setRsvpAction', () => {
     expect(prisma.eventMember.update).not.toHaveBeenCalled();
   });
 
+  it('locks the event before counting, so two people cannot both take the last place', async () => {
+    prisma.event.findUnique.mockResolvedValue({ status: 'ACTIVE', maxAttendees: 6 });
+    prisma.eventMember.count.mockResolvedValue(5);
+    prisma.eventMember.update.mockResolvedValue({ id: 'm1' });
+
+    await setRsvpAction(idleState, form({ eventId: 'e1', rsvp: 'YES' }));
+
+    const [lock] = prisma.$queryRaw.mock.invocationCallOrder;
+    const [count] = prisma.eventMember.count.mock.invocationCallOrder;
+    expect(lock).toBeLessThan(count!);
+  });
+
   it('excludes the caller from the capacity count, so re-confirming Yes still works', async () => {
     prisma.event.findUnique.mockResolvedValue({ status: 'ACTIVE', maxAttendees: 6 });
     prisma.eventMember.count.mockResolvedValue(5);
