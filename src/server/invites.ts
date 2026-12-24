@@ -157,25 +157,28 @@ export async function redeemInvite(token: string, userId: string): Promise<JoinR
 
   try {
     await prisma.$transaction(async (tx) => {
-      // Re-check the use count inside the transaction so two people redeeming
-      // the last slot at once cannot both get in.
       const invite = await tx.invite.findUnique({
         where: { id: check.inviteId },
-        select: { maxUses: true, useCount: true, revokedAt: true },
+        select: { maxUses: true, revokedAt: true },
       });
       if (!invite || invite.revokedAt) {
         throw new Error('INVITE_UNAVAILABLE');
       }
-      if (invite.maxUses != null && invite.useCount >= invite.maxUses) {
-        throw new Error('INVITE_EXHAUSTED');
-      }
+
+      // Claim a use in one conditional update. Reading the count and then
+      // adding to it would let two people both see the last slot as free.
+      const claimed = await tx.invite.updateMany({
+        where: {
+          id: check.inviteId,
+          revokedAt: null,
+          ...(invite.maxUses != null ? { useCount: { lt: invite.maxUses } } : {}),
+        },
+        data: { useCount: { increment: 1 } },
+      });
+      if (claimed.count === 0) throw new Error('INVITE_EXHAUSTED');
 
       await tx.eventMember.create({
         data: { eventId: check.eventId, userId, role: 'ATTENDEE', rsvp: 'AWAITING' },
-      });
-      await tx.invite.update({
-        where: { id: check.inviteId },
-        data: { useCount: { increment: 1 } },
       });
     });
   } catch (error) {

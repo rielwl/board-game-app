@@ -9,6 +9,7 @@ import { auth } from '@/lib/auth';
 import { requireUser } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { clientIpFrom, consumeRateLimit } from '@/lib/rate-limit';
+import { safeNext } from '@/lib/safe-next';
 import { displayNameSchema } from '@/lib/validation';
 
 import {
@@ -28,13 +29,6 @@ const credentialsSchema = z.object({
 const signUpSchema = credentialsSchema.extend({
   name: displayNameSchema,
 });
-
-/** Only allow same-origin relative paths, so `?next=` cannot be an open redirect. */
-function safeNext(value: FormDataEntryValue | null): string {
-  const raw = typeof value === 'string' ? value : '';
-  if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
-  return '/dashboard';
-}
 
 export async function signUpAction(
   _prev: ActionState,

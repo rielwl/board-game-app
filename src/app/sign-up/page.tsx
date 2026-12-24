@@ -4,14 +4,9 @@ import { redirect } from 'next/navigation';
 import { SignUpForm } from '@/components/auth-forms';
 import { Card, PageHeader } from '@/components/ui';
 import { getSessionUser } from '@/lib/authz';
+import { safeNext } from '@/lib/safe-next';
 
 export const metadata: Metadata = { title: 'Create an account' };
-
-function safeNext(value: string | string[] | undefined): string {
-  const raw = Array.isArray(value) ? value[0] : value;
-  if (raw && raw.startsWith('/') && !raw.startsWith('//')) return raw;
-  return '/dashboard';
-}
 
 export default async function SignUpPage({
   searchParams,

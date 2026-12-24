@@ -13,7 +13,7 @@ import { updateRecommendationSettingsAction } from '@/server/actions/events';
 import { idleState } from '@/server/actions/state';
 
 import { FormFeedback, SubmitButton } from './form';
-import { Alert, Field, describedBy, inputStyles } from './ui';
+import { Alert, Field, inputStyles } from './ui';
 
 export function RecommendationSettingsForm({
   eventId,
@@ -50,11 +50,6 @@ export function RecommendationSettingsForm({
             defaultValue={values.targetPlayerCount}
             placeholder={String(defaultTargetPlayerCount)}
             className={inputStyles}
-            aria-describedby={describedBy(
-              'targetPlayerCount',
-              true,
-              Boolean(state.fieldErrors.targetPlayerCount),
-            )}
           />
         </Field>
 
@@ -73,11 +68,6 @@ export function RecommendationSettingsForm({
             inputMode="numeric"
             defaultValue={values.maxDurationMinutes}
             className={inputStyles}
-            aria-describedby={describedBy(
-              'maxDurationMinutes',
-              true,
-              Boolean(state.fieldErrors.maxDurationMinutes),
-            )}
           />
         </Field>
 
@@ -97,11 +87,6 @@ export function RecommendationSettingsForm({
             inputMode="decimal"
             defaultValue={values.complexityTarget}
             className={inputStyles}
-            aria-describedby={describedBy(
-              'complexityTarget',
-              true,
-              Boolean(state.fieldErrors.complexityTarget),
-            )}
           />
         </Field>
       </div>

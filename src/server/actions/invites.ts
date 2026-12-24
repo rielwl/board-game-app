@@ -4,10 +4,9 @@ import { revalidatePath } from 'next/cache';
 
 import { assertOrganizer, requireUser } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
-import { clientIpFrom, consumeRateLimit } from '@/lib/rate-limit';
+import { consumeRateLimit } from '@/lib/rate-limit';
 import { inviteInputSchema } from '@/lib/validation';
 import { createInvite, redeemInvite } from '@/server/invites';
-import { headers } from 'next/headers';
 
 import {
   failure,
@@ -78,10 +77,9 @@ export async function joinEventAction(
 
     // Redemption is rate limited per user so a valid session cannot be used to
     // brute-force invite tokens.
-    const ip = clientIpFrom(await headers());
     const limit = await consumeRateLimit({
       bucket: 'invite-redeem',
-      key: `${user.id}:${ip}`,
+      key: user.id,
       limit: 20,
       windowSeconds: 300,
     });

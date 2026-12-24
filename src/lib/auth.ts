@@ -43,7 +43,17 @@ export const auth = betterAuth({
     cookieCache: { enabled: false },
   },
 
+  // The forms sign people in through server actions, which apply the per-account
+  // limit. These endpoints do the same job without it, and nothing here calls
+  // them, so they are closed. `auth.api.*` is unaffected.
+  disabledPaths: ['/sign-in/email', '/sign-up/email'],
+
   advanced: {
+    // An empty list means "trust no header"; the library's own default is
+    // `x-forwarded-for`, which a visitor can make up.
+    ipAddress: {
+      ipAddressHeaders: env.CLIENT_IP_HEADER ? [env.CLIENT_IP_HEADER] : [],
+    },
     useSecureCookies: env.NODE_ENV === 'production',
     defaultCookieAttributes: {
       httpOnly: true,

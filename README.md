@@ -64,6 +64,7 @@ can reach browser code.
 | `DATABASE_URL` | yes | — | PostgreSQL connection string. |
 | `BETTER_AUTH_SECRET` | yes | — | Signs Better Auth cookies and tokens. At least 32 characters. |
 | `BETTER_AUTH_URL` | yes | `http://localhost:3000` | Public origin. Used for cookies and to build invite links. |
+| `CLIENT_IP_HEADER` | on a host | — | The header your host puts the visitor's real address in (`x-real-ip` on Railway). Blank means every address shares one sign-in limit. |
 | `INVITE_ENCRYPTION_KEY` | yes | — | 32-byte base64 key. Encrypts invite tokens at rest (AES-256-GCM). |
 | `BGG_ENABLED` | no | `true` | `false` swaps in the bundled offline catalog. The app is fully usable either way. |
 | `BGG_BASE_URL` | no | `https://boardgamegeek.com/xmlapi2` | BGG XML API2 base URL. |
@@ -239,8 +240,8 @@ explanation, and manual entry is offered as the way forward.
 ## Testing
 
 ```bash
-npm test          # 166 unit and integration tests
-npm run test:e2e  # 11 end-to-end tests
+npm test          # unit and integration tests
+npm run test:e2e  # end-to-end tests, against a real database and browser
 ```
 
 The unit suite covers the recommendation engine (eligibility, every score component,
@@ -249,9 +250,10 @@ fixtures, the BGG HTTP adapter (batching, 202 backoff, throttling, error transla
 authorization, invite lifecycle, and validation including timezone conversion.
 
 The Playwright suite runs against a production build with `BGG_ENABLED=false` and covers the
-full two-person journey, privacy boundaries, role boundaries, duplicate joins and imports, and
-invite revocation. `e2e/global-setup.ts` clears the rate-limit counters before the run so the
-limiter keeps its real production strength without blocking repeated runs.
+full two-person journey, privacy boundaries, role boundaries, duplicate joins and imports,
+invite revocation, and sign-in links that try to lead to another site. `e2e/global-setup.ts`
+clears the rate-limit counters before the run so the limiter keeps its real production strength
+without blocking repeated runs.
 
 ---
 

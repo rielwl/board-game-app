@@ -11,7 +11,7 @@ import {
 import { idleState } from '@/server/actions/state';
 
 import { FormFeedback, SubmitButton } from './form';
-import { Field, describedBy, inputStyles } from './ui';
+import { Field, inputStyles } from './ui';
 
 export function CollectionImportForm({ defaultUsername }: { defaultUsername: string }) {
   const [state, action] = useActionState(importCollectionAction, idleState);
@@ -33,11 +33,6 @@ export function CollectionImportForm({ defaultUsername }: { defaultUsername: str
           defaultValue={defaultUsername}
           autoComplete="off"
           className={inputStyles}
-          aria-describedby={describedBy(
-            'bggUsername',
-            true,
-            Boolean(state.fieldErrors.bggUsername),
-          )}
         />
       </Field>
       <div>
@@ -64,7 +59,6 @@ export function ManualGameForm() {
           required
           maxLength={160}
           className={inputStyles}
-          aria-describedby={describedBy('manual-name', false, Boolean(state.fieldErrors.name))}
         />
       </Field>
 

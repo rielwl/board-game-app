@@ -7,7 +7,7 @@ import { signInAction, signUpAction } from '@/server/actions/auth';
 import { idleState } from '@/server/actions/state';
 
 import { FormFeedback, SubmitButton } from './form';
-import { Field, describedBy, inputStyles } from './ui';
+import { Field, inputStyles } from './ui';
 
 export function SignInForm({ next }: { next: string }) {
   const [state, action] = useActionState(signInAction, idleState);
@@ -25,7 +25,6 @@ export function SignInForm({ next }: { next: string }) {
           autoComplete="email"
           required
           className={inputStyles}
-          aria-describedby={describedBy('email', false, Boolean(state.fieldErrors.email))}
         />
       </Field>
 
@@ -37,7 +36,6 @@ export function SignInForm({ next }: { next: string }) {
           autoComplete="current-password"
           required
           className={inputStyles}
-          aria-describedby={describedBy('password', false, Boolean(state.fieldErrors.password))}
         />
       </Field>
 
@@ -78,7 +76,6 @@ export function SignUpForm({ next }: { next: string }) {
           required
           minLength={2}
           className={inputStyles}
-          aria-describedby={describedBy('name', true, Boolean(state.fieldErrors.name))}
         />
       </Field>
 
@@ -90,7 +87,6 @@ export function SignUpForm({ next }: { next: string }) {
           autoComplete="email"
           required
           className={inputStyles}
-          aria-describedby={describedBy('email', false, Boolean(state.fieldErrors.email))}
         />
       </Field>
 
@@ -108,7 +104,6 @@ export function SignUpForm({ next }: { next: string }) {
           required
           minLength={10}
           className={inputStyles}
-          aria-describedby={describedBy('password', true, Boolean(state.fieldErrors.password))}
         />
       </Field>
 

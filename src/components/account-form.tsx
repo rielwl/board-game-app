@@ -6,7 +6,7 @@ import { updateDisplayNameAction } from '@/server/actions/auth';
 import { idleState } from '@/server/actions/state';
 
 import { FormFeedback, SubmitButton } from './form';
-import { Field, describedBy, inputStyles } from './ui';
+import { Field, inputStyles } from './ui';
 
 export function DisplayNameForm({ defaultName }: { defaultName: string }) {
   const [state, action] = useActionState(updateDisplayNameAction, idleState);
@@ -24,7 +24,6 @@ export function DisplayNameForm({ defaultName }: { defaultName: string }) {
           maxLength={60}
           defaultValue={defaultName}
           className={inputStyles}
-          aria-describedby={describedBy('account-name', false, Boolean(state.fieldErrors.name))}
         />
       </Field>
       <div>
